@@ -1010,6 +1010,14 @@ footer p{max-width:70ch}
 .m-switch{display:block;width:2.2rem;height:1.2rem;border-radius:999px;background:#767676;position:relative} .m-switch::after{content:"";position:absolute;top:.15rem;left:.15rem;width:.9rem;height:.9rem;border-radius:50%;background:#fff} .m-switch.on{background:#23443A} .m-switch.on::after{left:1.15rem}
 .m-i{color:#1D5C8F;font-weight:700}
 .m-empty-ans{color:#9AA5A0;font-style:italic;border:1px dashed #C3CCC5;border-radius:6px;padding:.4rem;width:100%}
+.ib-home-p{font-size:1.15rem;margin:1.75rem 0 0;color:var(--muted)}
+.ib-home-grid li a{text-decoration:none} .ib-home-grid li a:hover b{text-decoration:underline}
+.ib-home-grid .badge{margin-left:.25rem}
+.ib-toc-all{font-weight:700} .ib-toc-all a{display:flex;justify-content:space-between;padding:.25rem .4rem;border-radius:6px;text-decoration:none}
+.mt-toc a[aria-current="page"]{background:var(--leather-2);color:#fff;font-weight:700} .mt-toc a[aria-current="page"] .mt-toc-n,.mt-toc a[aria-current="page"] .ib-toc-c{color:#DCE6E0}
+.mt-toc a:has(.ib-toc-c){display:flex;align-items:baseline;gap:.35rem}
+.ib-toc-c{margin-left:auto;font-size:.78rem;color:var(--muted);flex:none}
+.ib-h1num{font-size:.55em;vertical-align:middle}
 </style>
 </head>
 <body>
@@ -21402,27 +21410,96 @@ Severity: High`)}</code></pre></div>
         <span class="sc-num ib-id">${x.id}</span><span class="sc-title ib-title">${esc(x.t)}</span><span class="sc-flags">${extra || ""}</span>${I.chev}</button></h3>
       ${ibBody(x)}</article>`;
 
-  function renderIssueBank(tab){
-    const isBP = tab === "bp";
+  const IB_SCS = Object.keys(IB_SC).filter(k => IB_WCAG.some(x => x.sc === k));
+  const ibCount = k => IB_WCAG.filter(x => x.sc === k).length;
+  const ibScHref = k => `#/issues/sc/${k}`;
+
+  function renderIssueHome(){
+    const cards = PRINCIPLES.map((p, i) => {
+      const scs = IB_SCS.filter(k => k[0] === String(p.num));
+      const n = IB_WCAG.filter(x => x.sc[0] === String(p.num)).length;
+      return `<li style="--d:${i}"><a class="card" style="--d:${i}" href="${ibScHref(scs[0])}"><span class="c-num" aria-hidden="true">${p.num}</span><span class="c-name">${esc(p.name)}</span><span class="c-meta">${n} issues</span></a></li>`;
+    }).join("");
+    const lv = l => IB_WCAG.filter(x => x.lv === l).length;
+    const grid = PRINCIPLES.map(p => {
+      const scs = IB_SCS.filter(k => k[0] === String(p.num));
+      return `<h3 class="ib-home-p">${p.num}. ${esc(p.name)}</h3><ul class="toolgrid ib-home-grid">${scs.map(k => `<li><a href="${ibScHref(k)}"><b><span class="mt-toc-n">${k}</span> ${esc(IB_SC[k][0])}</b></a> <span class="badge lvl-${IB_SC[k][1]}">${IB_SC[k][1]}</span><p>${plural(ibCount(k), "issue", "issues")}</p></li>`).join("")}</ul>`;
+    }).join("");
+    app.innerHTML = `
+    <div class="wrap">
+      <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="#/">Home</a></li><li><span aria-current="page">Issue bank</span></li></ol></nav>
+      <section class="hero" aria-labelledby="home-h1">
+        <div>
+          <h1 id="home-h1" tabindex="-1">Issue bank</h1>
+          <p class="tag">Every kind of issue found in real audits, arranged by success criterion.</p>
+          <p class="intro">${IB_WCAG.length} issue types across ${IB_SCS.length} criteria, plus ${IB_BP.length} best practices. Each one says what goes wrong, where it usually appears, shows it failing next to it passing, and explains how to check and fix it. Check a page against this list so nothing gets missed.</p>
+          <div class="btn-row">
+            <a class="btn" href="${ibScHref(IB_SCS[0])}">Start with ${IB_SCS[0]}</a>
+            <a class="btn ghost" href="#/issues/all">Show all issues</a>
+            <a class="btn ghost" href="#/issues/best-practices">Best practices</a>
+          </div>
+        </div>
+        <div class="wallet">
+          <ul class="cards" aria-label="Principles">${cards}</ul>
+          <div class="pocket" aria-hidden="true"><span>issue bank</span></div>
+        </div>
+      </section>
+    </div>
+    <section class="home-sec" aria-labelledby="ibh-entry"><div class="wrap">
+      <h2 id="ibh-entry">How each issue is organised</h2>
+      <p>Every issue opens in the same order, so you can read it without a screenshot or the original site.</p>
+      <ol class="chain">
+        <li><b>What the issue is</b><span>What goes wrong and who it affects</span></li>
+        <li><b>Where it usually appears</b><span>The components to look at first</span></li>
+        <li><b>See it</b><span>A drawn example failing next to passing</span></li>
+        <li><b>How to check</b><span>The quickest test by hand or with a tool</span></li>
+        <li><b>Expected result and fix</b><span>What passing looks like and how to get there</span></li>
+      </ol>
+    </div></section>
+    <section class="home-sec" aria-labelledby="ibh-lvl"><div class="wrap">
+      <h2 id="ibh-lvl">What's in the bank</h2>
+      <p>Issues are logged against WCAG 2.2 Level AA. Anything that fails no criterion is kept separately as a best practice.</p>
+      <div class="levels">
+        <div><span class="badge lvl-A">Level A · ${lv("A")}</span><p>Issues that block some people completely.</p></div>
+        <div><span class="badge lvl-AA">Level AA · ${lv("AA")}</span><p>Issues against the usual legal and contractual target.</p></div>
+        <div><span class="badge" style="background:#6E5310">Best practice · ${IB_BP.length}</span><p>Not a failure at AA, but worth reporting as a recommendation. <a href="#/issues/best-practices">See them</a></p></div>
+      </div>
+    </div></section>
+    <section class="home-sec" aria-labelledby="ibh-browse"><div class="wrap">
+      <h2 id="ibh-browse">Browse by criterion</h2>
+      <p>Choose a criterion to see only its issues, or <a href="#/issues/all">show all ${IB_WCAG.length} issues</a> on one page.</p>
+      ${grid}
+    </div></section>`;
+  }
+
+  function renderIssueBank(sel){
+    const isBP = sel === "bp", isAll = sel === "all";
     let toc = "", main = "";
     if (!isBP){
+      toc += `<li class="mt-toc-g ib-toc-all"><a href="#/issues/all"${isAll ? ' aria-current="page"' : ""}>All criteria <span class="mt-toc-n">${IB_WCAG.length}</span></a></li>`;
       [1,2,3,4].forEach(n => {
         const P = PRINCIPLES[n - 1];
-        const scs = Object.keys(IB_SC).filter(k => k[0] === String(n) && IB_WCAG.some(x => x.sc === k));
-        if (!scs.length) return;
-        toc += `<li class="mt-toc-g" data-tg="${n}"><span class="mt-toc-gt">${n}. ${esc(P.name)}</span><ol>${scs.map(k => `<li data-ts="${k}"><a href="#/issues/sc/${k}"><span class="mt-toc-n">${k}</span> ${esc(IB_SC[k][0])}</a></li>`).join("")}</ol></li>`;
-        main += `<div class="ib-principle" data-p="${n}"><h2 class="ib-ph">${n}. ${esc(P.name)}</h2>`;
-        scs.forEach(k => {
+        const scs = IB_SCS.filter(k => k[0] === String(n));
+        toc += `<li class="mt-toc-g"><span class="mt-toc-gt">${n}. ${esc(P.name)}</span><ol>${scs.map(k => `<li><a href="${ibScHref(k)}"${k === sel ? ' aria-current="page"' : ""}><span class="mt-toc-n">${k}</span> ${esc(IB_SC[k][0])} <span class="ib-toc-c">${ibCount(k)}</span></a></li>`).join("")}</ol></li>`;
+        const show = isAll ? scs : scs.filter(k => k === sel);
+        if (!show.length) return;
+        if (isAll) main += `<div class="ib-principle"><h2 class="ib-ph">${n}. ${esc(P.name)}</h2>`;
+        show.forEach(k => {
           const list = IB_WCAG.filter(x => x.sc === k), lv = IB_SC[k][1], c = ALL.find(a => a.id === k);
-          main += `<section class="mt-guideline ib-sc" id="ibsc-${idf(k)}" data-sc="${k}" tabindex="-1" aria-labelledby="ibh-${idf(k)}">
+          const H = isAll ? "h3" : "h2";
+          main += `<section class="mt-guideline ib-sc" id="ibsc-${idf(k)}" data-sc="${k}" tabindex="-1" aria-labelledby="${isAll ? "ibh-" + idf(k) : "p-h1"}">
             <div class="mt-ghead">
-              <h3 id="ibh-${idf(k)}" class="mt-gh3"><span class="mt-gnum">${k}</span> ${esc(IB_SC[k][0])}</h3>
+              ${isAll ? `<${H} id="ibh-${idf(k)}" class="mt-gh3"><span class="mt-gnum">${k}</span> ${esc(IB_SC[k][0])}</${H}>` : ""}
               <p class="mt-gcount"><span class="badge lvl-${lv}">Level ${lv}</span> <span data-count="${k}">${plural(list.length, "issue", "issues")}</span>${c ? ` · <a href="#/${c._p.id}/${k}">Study notes</a>` : ""} · <a href="#/meet/${k}">How to meet</a></p>
             </div>
             <div class="sc-list">${list.map(x => ibCard(x)).join("")}</div></section>`;
         });
-        main += `</div>`;
+        if (isAll) main += `</div>`;
       });
+      if (!isAll){
+        const i = IB_SCS.indexOf(sel), prev = IB_SCS[i - 1], next = IB_SCS[i + 1];
+        main += `<nav class="pr-pager" aria-label="Other criteria">${prev ? `<a href="${ibScHref(prev)}">← ${prev} ${esc(IB_SC[prev][0])}</a>` : "<span></span>"}${next ? `<a href="${ibScHref(next)}">${next} ${esc(IB_SC[next][0])} →</a>` : ""}</nav>`;
+      }
     } else {
       const groups = [["aaa", "Related to an AAA criterion", "Not required at AA, but these map to an AAA success criterion. Worth fixing where you can.", IB_BP.filter(x => x.lv === "AAA")],
                       ["none", "Not a WCAG failure", "No success criterion fails, but each one makes the page harder to use. Log them as recommendations.", IB_BP.filter(x => x.lv !== "AAA")]];
@@ -21433,19 +21510,20 @@ Severity: High`)}</code></pre></div>
           <div class="sc-list">${g[3].map(x => ibCard(x, x.lv === "AAA" ? `<span class="badge lvl-AAA">${esc(x.rel.replace(/ \(AAA\)$/, ""))}</span>` : `<span class="removed-tag">Best practice</span>`)).join("")}</div></section>`;
       });
     }
-    const total = isBP ? IB_BP.length : IB_WCAG.length;
+    const here = isBP ? "Best practices" : isAll ? "All issues" : `${sel} ${IB_SC[sel][0]}`;
     app.innerHTML = `<div class="wrap">
-      <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="#/">Home</a></li>${isBP ? `<li><a href="#/issues">Issue bank</a></li><li><span aria-current="page">Best practices</span></li>` : `<li><span aria-current="page">Issue bank</span></li>`}</ol></nav>
+      <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="#/">Home</a></li><li><a href="#/issues">Issue bank</a></li><li><span aria-current="page">${esc(here)}</span></li></ol></nav>
       <div class="ib-head">
-        <h1 id="p-h1" tabindex="-1" class="mt-ph2">Issue bank${isBP ? `<span class="visually-hidden">: best practices</span>` : ""}</h1>
-        <p class="mt-pstate">Every kind of issue found in real audits, written so anyone can recognise it without a screenshot. Check a page against this list so nothing gets missed.</p>
+        <h1 id="p-h1" tabindex="-1" class="mt-ph2"><span class="visually-hidden">Issue bank: </span>${isBP ? "Best practices" : isAll ? "All issues" : `<span class="mt-gnum ib-h1num">${sel}</span> ${esc(IB_SC[sel][0])}`}</h1>
+        <p class="mt-pstate">${isBP ? "Issues that fail no AA criterion but still make pages harder to use." : isAll ? `All ${IB_WCAG.length} issue types, arranged by success criterion.` : `Issues logged against ${sel}. Pick another criterion on the left, or show all.`}</p>
       </div>
       <nav class="subnav" aria-label="Issue bank sections"><ul>
-        <li><a href="#/issues"${isBP ? "" : ' aria-current="page"'}>WCAG issues · ${IB_WCAG.length}</a></li>
+        <li><a href="#/issues">Overview</a></li>
+        <li><a href="${isBP ? ibScHref(IB_SCS[0]) : (isAll ? "#/issues/all" : ibScHref(sel))}"${isBP ? "" : ' aria-current="page"'}>WCAG issues · ${IB_WCAG.length}</a></li>
         <li><a href="#/issues/best-practices"${isBP ? ' aria-current="page"' : ""}>Best practices · ${IB_BP.length}</a></li></ul></nav>
       <div class="mt-filterbar ib-filterbar">
-        ${isBP ? "" : `<div class="grp" role="group" aria-labelledby="ibf-lvl"><span class="grp-label" id="ibf-lvl">Level</span>${["A","AA"].map(l => `<button type="button" class="chip" data-ibl="${l}" aria-pressed="${ibState.levels.has(l)}">${I.tick}${l}</button>`).join("")}</div>`}
-        <label for="ibf-q" class="visually-hidden">Filter issues by word</label>
+        ${isAll ? `<div class="grp" role="group" aria-labelledby="ibf-lvl"><span class="grp-label" id="ibf-lvl">Level</span>${["A","AA"].map(l => `<button type="button" class="chip" data-ibl="${l}" aria-pressed="${ibState.levels.has(l)}">${I.tick}${l}</button>`).join("")}</div>` : ""}
+        <label for="ibf-q" class="visually-hidden">Filter these issues by word</label>
         <input id="ibf-q" type="search" class="mt-input ib-q" placeholder="Filter by word, e.g. focus" value="${esc(ibState.q)}">
         <p class="status" id="ibf-status" role="status" style="margin:0"></p>
         <span class="spacer"></span>
@@ -21453,14 +21531,14 @@ Severity: High`)}</code></pre></div>
       </div>
       <div class="audit mt-layout">
         <nav class="a-toc mt-toc" aria-labelledby="ibtoc"><h2 id="ibtoc" class="wc-toc-h">${isBP ? "Best practices" : "Criteria"}</h2><ol>${toc}</ol></nav>
-        <div class="a-body mt-main ib-main">${main}<p class="empty" id="ib-empty" hidden>No issues match. Try another word or add a level back.</p></div>
+        <div class="a-body mt-main ib-main">${main}<p class="empty" id="ib-empty" hidden>No issues here match. ${isAll || isBP ? "Try another word or add a level back." : `Try another word, or <a href="#/issues/all">search all criteria</a>.`}</p></div>
       </div>
     </div>`;
-
+    const cardsAll = [...app.querySelectorAll(".ib-card")];
     const apply = () => {
       let shown = 0;
-      app.querySelectorAll(".ib-card").forEach(a => {
-        const okL = isBP || ibState.levels.has(a.dataset.level);
+      cardsAll.forEach(a => {
+        const okL = !isAll || ibState.levels.has(a.dataset.level);
         const okQ = !ibState.q || a.dataset.text.includes(ibState.q) || a.querySelector(".ib-body").textContent.toLowerCase().includes(ibState.q);
         a.hidden = !(okL && okQ); if (!a.hidden) shown++;
       });
@@ -21469,10 +21547,10 @@ Severity: High`)}</code></pre></div>
         s.hidden = !n; const c = s.querySelector("[data-count]"); if (c) c.textContent = n === all ? plural(all, "issue", "issues") : `${n} of ${all} issues`;
       });
       app.querySelectorAll(".ib-principle").forEach(p => p.hidden = !p.querySelector(".ib-sc:not([hidden])"));
-      app.querySelectorAll("[data-ts]").forEach(li => { const k = li.dataset.ts; const el = isBP ? document.getElementById("ib-" + k) : app.querySelector(`.ib-sc[data-sc="${k}"]`); li.hidden = !el || el.hidden; });
-      app.querySelectorAll("[data-tg]").forEach(li => li.hidden = !li.querySelector("[data-ts]:not([hidden])"));
+      if (isBP){ app.querySelectorAll("[data-ts]").forEach(li => { const el = document.getElementById("ib-" + li.dataset.ts); li.hidden = !el || el.hidden; });
+        app.querySelectorAll("[data-tg]").forEach(li => li.hidden = !li.querySelector("[data-ts]:not([hidden])")); }
       document.getElementById("ib-empty").hidden = shown !== 0;
-      document.getElementById("ibf-status").textContent = `Showing ${shown} of ${total} ${isBP ? "best practices" : "issues"}`;
+      document.getElementById("ibf-status").textContent = `Showing ${shown} of ${cardsAll.length} ${isBP ? "best practices" : "issues"}`;
     };
     const setOpen = (a, open) => { a.querySelector(".ib-toggle").setAttribute("aria-expanded", String(open)); a.querySelector(".ib-body").hidden = !open; a.classList.toggle("is-open", open); };
     app.querySelector(".ib-main").addEventListener("click", e => {
@@ -21575,15 +21653,19 @@ Severity: High`)}</code></pre></div>
     }
     if (parts[0] === "issues"){
       const s1 = parts[1] || "", s2 = parts[2] || "";
-      const isBP = s1 === "best-practices" || /^BP-\d+$/.test(s1);
-      const view = isBP ? "issues:bp" : "issues";
+      const item = /^(WCAG|BP)-\d+$/.test(s1) ? [...IB_WCAG, ...IB_BP].find(x => x.id === s1) : null;
+      let sel = "";
+      if (s1 === "best-practices" || (item && !item.sc)) sel = "bp";
+      else if (s1 === "all") sel = "all";
+      else if (s1 === "sc" && IB_SC[s2] && IB_SCS.includes(s2)) sel = s2;
+      else if (item) sel = (app.dataset.view === "issues:all") ? "all" : item.sc;
+      const view = sel ? "issues:" + sel : "issues:home";
       const same = app.dataset.view === view;
-      if (!same){ app.dataset.view = view; renderNav("issues"); window.__ib = renderIssueBank(isBP ? "bp" : "wcag"); window.scrollTo(0, 0); }
-      document.title = (isBP ? "Best practices | Issue bank" : "Issue bank") + " | a11ywallet";
+      if (!same){ app.dataset.view = view; renderNav("issues"); if (sel) window.__ib = renderIssueBank(sel); else { window.__ib = null; renderIssueHome(); } window.scrollTo(0, 0); }
+      document.title = (sel === "bp" ? "Best practices | Issue bank" : sel === "all" ? "All issues | Issue bank" : sel ? `${sel} ${IB_SC[sel][0]} | Issue bank` : "Issue bank") + " | a11ywallet";
       let target = null;
-      if (/^(WCAG|BP)-\d+$/.test(s1) && window.__ib){ target = window.__ib.open(s1); if (target) requestAnimationFrame(() => { target.scrollIntoView({block:"start"}); if (!first) target.querySelector(".ib-toggle").focus({preventScroll:true}); }); }
-      else if (s1 === "sc" && s2){ target = document.getElementById("ibsc-" + idf(s2)); if (target){ target.scrollIntoView(); if (!first) target.focus({preventScroll:true}); } }
-      if (!target && !first && !same) document.getElementById("p-h1").focus();
+      if (item && window.__ib){ target = window.__ib.open(s1); if (target) requestAnimationFrame(() => { target.scrollIntoView({block:"start"}); if (!first) target.querySelector(".ib-toggle").focus({preventScroll:true}); }); }
+      if (!target && !first && !same) (document.getElementById("p-h1") || document.getElementById("home-h1")).focus();
       first = false; return;
     }
     if (parts[0] === "audit"){
